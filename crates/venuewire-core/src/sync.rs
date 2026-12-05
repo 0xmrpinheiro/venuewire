@@ -7,14 +7,16 @@
 //! those rules as a [`SyncRule`], and [`BookSync`] does the rest:
 //!
 //! 1. Deltas that come before the snapshot are buffered.
-//! 2. The snapshot replaces the book. Buffered deltas that it already holds are
-//!    dropped, the first one left must [`bridge`](SyncRule::bridges) the snapshot,
-//!    and the rest are applied in order.
-//! 3. Each new delta must [`follow`](SyncRule::follows) the last one, and the
+//! 2. Buffered deltas that the snapshot already holds are dropped. The first one
+//!    left must [`bridge`](SyncRule::bridges) the snapshot. If it does not, the
+//!    snapshot is older than the stream: [`Desync::NoBridge`] asks for a newer
+//!    one, and the buffer is kept for it.
+//! 3. The snapshot replaces the book and the buffered deltas are applied in order.
+//! 4. Each new delta must [`follow`](SyncRule::follows) the last one, and the
 //!    book must pass the rule's [`verify`](SyncRule::verify).
 //!
-//! On any break, `BookSync` returns a [`Desync`], clears the book and waits for
-//! a new snapshot. It never shows a book it knows to be wrong.
+//! On any other break, `BookSync` returns a [`Desync`], clears the book and waits
+//! for a new snapshot. It never shows a book it knows to be wrong.
 
 use crate::book::OrderBook;
 use crate::types::{Level, Symbol, Venue};
@@ -94,8 +96,8 @@ pub enum Desync {
         /// The previous id the delta named, if the venue sends one.
         prev_update_id: Option<u64>,
     },
-    /// No delta lined up with the snapshot. The snapshot is too old or too new
-    /// for the deltas that came.
+    /// The snapshot is older than the deltas: the first delta after it does not
+    /// line up with it. Get a newer snapshot; the deltas are kept for it.
     NoBridge {
         /// The id of the snapshot.
         snapshot_id: u64,
@@ -214,14 +216,38 @@ impl<R: SyncRule> BookSync<R> {
             self.buffer.push_back(delta);
             return Ok(false);
         }
+        let current = self.book.update_id();
+        if self.state == State::Snapshot
+            && !self.rule.is_stale(current, &delta)
+            && !self.rule.bridges(current, &delta)
+        {
+            // The snapshot is older than the stream. Keep the delta for the next one.
+            let first_update_id = delta.first_update_id;
+            self.reset();
+            self.buffer.push_back(delta);
+            return Err(Desync::NoBridge { snapshot_id: current, first_update_id });
+        }
         self.apply(delta).inspect_err(|_| self.reset())
     }
 
     /// Take a snapshot: replace the book with it and apply the buffered deltas
     /// that come after it. Returns `Ok` once the book is in sync.
     ///
-    /// On a [`Desync`] the book is reset: get a new snapshot.
+    /// On [`Desync::NoBridge`] the snapshot is too old: nothing changes and the
+    /// buffer is kept, so fetch a newer snapshot. On any other [`Desync`] the
+    /// book is reset: get a new snapshot.
     pub fn apply_snapshot(&mut self, snapshot: BookSnapshot) -> Result<(), Desync> {
+        while self.buffer.front().is_some_and(|d| self.rule.is_stale(snapshot.update_id, d)) {
+            self.buffer.pop_front();
+        }
+        if let Some(first) = self.buffer.front()
+            && !self.rule.bridges(snapshot.update_id, first)
+        {
+            return Err(Desync::NoBridge {
+                snapshot_id: snapshot.update_id,
+                first_update_id: first.first_update_id,
+            });
+        }
         self.book.replace(
             &snapshot.bids,
             &snapshot.asks,
@@ -274,6 +300,8 @@ mod tests {
 
     /// Binance Spot's documented rule: the first delta after a snapshot with id
     /// `s` covers `s + 1`, and each delta starts right after the last one.
+    /// (This test rule is strict about the start; Binance's own crate also
+    /// accepts overlaps.)
     struct RangeRule;
 
     impl SyncRule for RangeRule {
@@ -413,15 +441,34 @@ mod tests {
     }
 
     #[test]
-    fn a_snapshot_older_than_every_delta_does_not_bridge() {
+    fn a_snapshot_older_than_the_deltas_is_refused_and_the_deltas_are_kept() {
         let mut sync = BookSync::new(RangeRule, Venue::Binance, symbol(), 10);
         sync.push_delta(delta(200, 210)).unwrap();
+        sync.push_delta(delta(211, 215)).unwrap();
         assert_eq!(
             sync.apply_snapshot(snapshot(100)),
             Err(Desync::NoBridge { snapshot_id: 100, first_update_id: 200 })
         );
         assert!(sync.awaiting_snapshot());
-        assert_eq!(sync.buffered(), 0);
+        assert_eq!(sync.buffered(), 2);
+
+        // A newer snapshot uses the kept deltas.
+        sync.apply_snapshot(snapshot(205)).unwrap();
+        assert_eq!(sync.book().unwrap().update_id(), 215);
+    }
+
+    #[test]
+    fn a_first_live_delta_after_an_old_snapshot_is_kept_for_the_next_one() {
+        let mut sync = BookSync::new(RangeRule, Venue::Binance, symbol(), 10);
+        sync.apply_snapshot(snapshot(100)).unwrap();
+        assert_eq!(
+            sync.push_delta(delta(150, 160)),
+            Err(Desync::NoBridge { snapshot_id: 100, first_update_id: 150 })
+        );
+        assert!(sync.awaiting_snapshot());
+        assert_eq!(sync.buffered(), 1);
+        sync.apply_snapshot(snapshot(155)).unwrap();
+        assert_eq!(sync.book().unwrap().update_id(), 160);
     }
 
     #[test]

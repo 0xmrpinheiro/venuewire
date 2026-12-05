@@ -11,13 +11,15 @@
 //! - [`continuity`]: finds holes in id sequences, such as trade ids.
 //! - [`ws`]: a WebSocket connection that reconnects on its own, notices a
 //!   silent connection, and resubscribes after each reconnect.
-//! - [`event`]: the [`Event`]s that a venue stream yields to users.
+//! - [`event`] and [`stream`]: the [`Event`]s that a venue's [`EventStream`]
+//!   yields to users.
 
 pub mod backoff;
 pub mod book;
 pub mod continuity;
 pub mod error;
 pub mod event;
+pub mod stream;
 pub mod sync;
 pub mod tls;
 pub mod types;
@@ -27,5 +29,6 @@ pub use book::{BookTop, OrderBook};
 pub use error::{Error, Result};
 pub use event::{Channel, Event, ResyncCause, StreamGap};
 pub use rust_decimal::Decimal;
+pub use stream::EventStream;
 pub use sync::{BookDelta, BookSnapshot, BookSync, Desync, SyncRule};
 pub use types::{Endpoint, Level, Market, Side, Symbol, Trade, Venue, now_ms};

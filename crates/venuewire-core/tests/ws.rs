@@ -235,3 +235,19 @@ async fn refuses_a_url_that_is_not_a_websocket() {
     let error = WsConnection::spawn(WsConfig::new("https://example.com")).unwrap_err();
     assert!(error.to_string().contains("not a WebSocket URL"), "{error}");
 }
+
+#[tokio::test]
+async fn reconnects_at_once_on_request() {
+    let addr = serve(|_, ws| hold(ws)).await;
+
+    let mut conn = WsConnection::spawn(config(addr)).unwrap();
+    assert_eq!(next(&mut conn).await, WsEvent::Connected { connection: 1 });
+    conn.reconnect().unwrap();
+    match next(&mut conn).await {
+        WsEvent::Disconnected { connection: 1, reason: DisconnectReason::Requested, retry_in } => {
+            assert_eq!(retry_in, Duration::ZERO);
+        }
+        other => panic!("expected a requested disconnect, got {other:?}"),
+    }
+    assert_eq!(next(&mut conn).await, WsEvent::Connected { connection: 2 });
+}
