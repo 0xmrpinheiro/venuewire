@@ -1,0 +1,30 @@
+[package]
+name = "venuewire"
+description = "Verified real-time crypto market data: trades and self-resyncing order books for Binance, Bybit and OKX, with EU endpoints."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["binance", "bybit", "okx"]
+binance = ["dep:venuewire-binance"]
+bybit = ["dep:venuewire-bybit"]
+okx = ["dep:venuewire-okx"]
+
+[dependencies]
+venuewire-core.workspace = true
+venuewire-binance = { workspace = true, optional = true }
+venuewire-bybit = { workspace = true, optional = true }
+venuewire-okx = { workspace = true, optional = true }
+
+[package.metadata.docs.rs]
+all-features = true

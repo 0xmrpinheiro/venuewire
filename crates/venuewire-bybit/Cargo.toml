@@ -1,0 +1,18 @@
+[package]
+name = "venuewire-bybit"
+description = "Bybit Spot (v5) public market data for venuewire, including Bybit EU."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+venuewire-core.workspace = true
