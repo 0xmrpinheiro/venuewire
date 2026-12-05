@@ -14,4 +14,27 @@ categories.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+## Serialize and deserialize the market-data types. Decimals are written as strings.
+serde = ["dep:serde", "rust_decimal/serde-str"]
+
 [dependencies]
+fastrand = "2"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+serde = { version = "1", features = ["derive"], optional = true }
+thiserror = "2"
+tokio = { version = "1.38", features = ["macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+tracing = "0.1"
+webpki-roots = "1"
+
+[dev-dependencies]
+rcgen = "0.14"
+rust_decimal_macros = "1"
+tokio = { version = "1.38", features = ["rt-multi-thread", "macros"] }
+
+[package.metadata.docs.rs]
+all-features = true
