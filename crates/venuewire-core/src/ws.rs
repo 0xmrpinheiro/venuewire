@@ -178,6 +178,8 @@ pub enum DisconnectReason {
     Stale,
     /// The connection reached [`WsConfig::max_age`] and was replaced.
     MaxAge,
+    /// [`WsConnection::reconnect`] was called.
+    Requested,
     /// Reading or writing failed.
     Error(String),
 }
@@ -188,7 +190,7 @@ pub enum DisconnectReason {
 #[derive(Debug)]
 pub struct WsConnection {
     events: mpsc::Receiver<WsEvent>,
-    commands: mpsc::UnboundedSender<String>,
+    commands: mpsc::UnboundedSender<Command>,
     task: JoinHandle<()>,
 }
 
@@ -219,8 +221,20 @@ impl WsConnection {
     /// Send a text message on the open connection, or on the next one if none
     /// is open right now.
     pub fn send(&self, text: impl Into<String>) -> Result<()> {
-        self.commands.send(text.into()).map_err(|_| Error::Closed)
+        self.commands.send(Command::Send(text.into())).map_err(|_| Error::Closed)
     }
+
+    /// Close the open connection and open a new one at once, such as when the
+    /// venue announces that it will shut the connection down.
+    pub fn reconnect(&self) -> Result<()> {
+        self.commands.send(Command::Reconnect).map_err(|_| Error::Closed)
+    }
+}
+
+#[derive(Debug)]
+enum Command {
+    Send(String),
+    Reconnect,
 }
 
 impl Stream for WsConnection {
@@ -242,7 +256,7 @@ async fn run(
     config: WsConfig,
     tls: Arc<ClientConfig>,
     events: mpsc::Sender<WsEvent>,
-    mut commands: mpsc::UnboundedReceiver<String>,
+    mut commands: mpsc::UnboundedReceiver<Command>,
 ) {
     let mut backoff = Backoff::new(config.backoff_base, config.backoff_max);
     let mut connection = 0;
@@ -276,8 +290,11 @@ async fn run(
         if connected_at.elapsed() >= config.stable_after {
             backoff.reset();
         }
-        let retry_in =
-            if reason == DisconnectReason::MaxAge { Duration::ZERO } else { backoff.next_delay() };
+        let retry_in = if matches!(reason, DisconnectReason::MaxAge | DisconnectReason::Requested) {
+            Duration::ZERO
+        } else {
+            backoff.next_delay()
+        };
         info!(connection, ?reason, ?retry_in, "WebSocket disconnected");
         let event = WsEvent::Disconnected { connection, reason, retry_in };
         if events.send(event).await.is_err() {
@@ -297,7 +314,7 @@ async fn session(
     ws: Socket,
     connection: u64,
     events: &mpsc::Sender<WsEvent>,
-    commands: &mut mpsc::UnboundedReceiver<String>,
+    commands: &mut mpsc::UnboundedReceiver<Command>,
 ) -> Option<DisconnectReason> {
     let (mut write, mut read) = ws.split();
     let write_error = |e: tokio_tungstenite::tungstenite::Error| {
@@ -363,9 +380,16 @@ async fn session(
             }
             command = commands.recv() => {
                 // `None` only when the `WsConnection` is gone, which aborts this task.
-                let text = command?;
-                if let Err(e) = write.send(Message::text(text)).await {
-                    return write_error(e);
+                match command? {
+                    Command::Send(text) => {
+                        if let Err(e) = write.send(Message::text(text)).await {
+                            return write_error(e);
+                        }
+                    }
+                    Command::Reconnect => {
+                        let _ = write.send(Message::Close(None)).await;
+                        return Some(DisconnectReason::Requested);
+                    }
                 }
             }
             _ = ping_due => {
