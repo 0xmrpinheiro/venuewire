@@ -30,6 +30,14 @@ All notable changes to this project are listed here. The format follows
   `Endpoint::Eea` is refused: Binance has no separate EU/EEA API.
 - Recorded Binance fixtures in `fixtures/binance/` and a `record` example to
   refresh them.
+- `venuewire-bybit`: Bybit Spot (V5) trades and order books, on Bybit's
+  global site (`Endpoint::Global`) or Bybit EU (`Endpoint::Eea`, which lists
+  EUR, USDC and PLN pairs). Order books check that each delta's update id is
+  one more than the last, subscribe again for a fresh snapshot after a gap,
+  and report snapshots Bybit sends on its own. Bybit's trade ids are not one
+  by one per symbol, so trade gaps are not detected.
+- `venuewire-core`: `ResyncCause::VenueSnapshot`.
+- Recorded Bybit fixtures for both sites in `fixtures/bybit/`.
 
 ### Changed
 
