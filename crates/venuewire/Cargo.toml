@@ -19,12 +19,18 @@ default = ["binance", "bybit", "okx"]
 binance = ["dep:venuewire-binance"]
 bybit = ["dep:venuewire-bybit"]
 okx = ["dep:venuewire-okx"]
+# `Serialize` and `Deserialize` for the market-data types.
+serde = ["venuewire-core/serde"]
 
 [dependencies]
 venuewire-core.workspace = true
 venuewire-binance = { workspace = true, optional = true }
 venuewire-bybit = { workspace = true, optional = true }
 venuewire-okx = { workspace = true, optional = true }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio = { version = "1.38", features = ["macros", "rt-multi-thread", "time"] }
 
 [package.metadata.docs.rs]
 all-features = true
