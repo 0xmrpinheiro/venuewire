@@ -88,4 +88,7 @@ pub enum ResyncCause {
     Desync(Desync),
     /// The connection was replaced, so the book was taken afresh.
     Reconnect,
+    /// The venue sent a new snapshot on its own, such as after a restart on
+    /// its side, and the book was replaced with it.
+    VenueSnapshot,
 }
