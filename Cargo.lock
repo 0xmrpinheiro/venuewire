@@ -1856,6 +1856,15 @@ dependencies = [
 name = "venuewire-okx"
 version = "0.0.0"
 dependencies = [
+ "futures-util",
+ "reqwest",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
  "venuewire-core",
 ]
 
