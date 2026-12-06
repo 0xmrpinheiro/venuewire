@@ -47,9 +47,22 @@ All notable changes to this project are listed here. The format follows
   fills OKX adds up into one trade. OKX's `64008` notice moves to a new
   connection at once.
 - Recorded OKX fixtures for both sites in `fixtures/okx/`.
+- `venuewire-conformance` (not published): the same replay checks for every
+  venue and EU site (recorded book and trades, book gap, reconnect, trade gap,
+  unknown symbol) through local fake venues, and live read-only checks.
+  `CONFORMANCE.md` is generated from the replay checks; a test keeps it
+  current.
+- `nightly-live.yml`: runs the live checks every night and opens an issue
+  labelled `live-check` when they fail.
+- `release.yml`: on a version tag, checks the version, publishes every crate
+  through crates.io Trusted Publishing, and creates the GitHub release.
+- `venuewire`: crate docs with an example and the venue table, a `serde`
+  feature, and a `multi_venue` example.
+- README: quick start, endpoints and what is checked per venue.
 
 ### Changed
 
+- The Bybit EU fixture was recorded again for longer, so that it holds a trade.
 - `BookSync` keeps the buffered deltas when a snapshot is older than the
   stream, and keeps a live delta that does not line up with the snapshot, so
   that a newer snapshot can use them.

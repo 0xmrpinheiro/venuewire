@@ -1,0 +1,61 @@
+name: Nightly live checks
+
+# Read-only checks against each venue's public endpoints. See CONFORMANCE.md.
+# Some venues refuse some countries; such checks show as `blocked` and do not
+# fail the run. To run from elsewhere, set the repository variable LIVE_RUNNER
+# to the label of a self-hosted runner.
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: How long each check runs, in seconds
+        default: "60"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  live:
+    runs-on: ${{ vars.LIVE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - name: Run the live checks
+        env:
+          SECONDS_PER_CHECK: ${{ inputs.seconds || '60' }}
+        run: >
+          cargo run --locked --release -p venuewire-conformance --
+          live --seconds "$SECONDS_PER_CHECK" --summary "$GITHUB_STEP_SUMMARY"
+
+  report:
+    needs: live
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the live-check issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create live-check --color B60205 \
+            --description "A nightly live check failed" --force
+          body="The nightly live checks failed: $RUN_URL"
+          number=$(gh issue list --label live-check --state open --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "Nightly live checks failed" --label live-check --body "$body"
+          fi
