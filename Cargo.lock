@@ -1787,7 +1787,7 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "venuewire"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "tokio",
@@ -1799,7 +1799,7 @@ dependencies = [
 
 [[package]]
 name = "venuewire-binance"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -1815,7 +1815,7 @@ dependencies = [
 
 [[package]]
 name = "venuewire-bybit"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -1831,7 +1831,7 @@ dependencies = [
 
 [[package]]
 name = "venuewire-conformance"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "rust_decimal",
@@ -1843,7 +1843,7 @@ dependencies = [
 
 [[package]]
 name = "venuewire-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "fastrand",
  "futures-util",
@@ -1861,7 +1861,7 @@ dependencies = [
 
 [[package]]
 name = "venuewire-okx"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "reqwest",
