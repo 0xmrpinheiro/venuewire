@@ -38,6 +38,15 @@ All notable changes to this project are listed here. The format follows
   by one per symbol, so trade gaps are not detected.
 - `venuewire-core`: `ResyncCause::VenueSnapshot`.
 - Recorded Bybit fixtures for both sites in `fixtures/bybit/`.
+- `venuewire-okx`: OKX Spot (v5) trades and order books, on OKX's global
+  site (`Endpoint::Global`) or OKX EEA (`Endpoint::Eea`). Order books follow
+  the `books` channel's `seqId`/`prevSeqId` chain (keep-alives and sequence
+  restarts included), subscribe again for a fresh snapshot after a gap, and
+  report snapshots OKX sends on its own. OKX's book checksum is deprecated and
+  always 0, so it is not checked. Trades check every fill id, counting the
+  fills OKX adds up into one trade. OKX's `64008` notice moves to a new
+  connection at once.
+- Recorded OKX fixtures for both sites in `fixtures/okx/`.
 
 ### Changed
 
