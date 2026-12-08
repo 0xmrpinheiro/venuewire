@@ -19,6 +19,22 @@ All notable changes to this project are listed here. The format follows
   with jittered backoff, resubscribes, answers pings, sends client pings,
   detects silent connections and replaces old ones.
 - `venuewire-core`: `Event`, what venue streams yield, including gaps,
-  resyncs, reconnects and stale connections.
+  resyncs, reconnects and stale connections, and `EventStream`.
+- `venuewire-core`: `WsConnection::reconnect`, to move to a new connection at
+  once.
+- `venuewire-binance`: Binance Spot trades and order books. `Client::trades`
+  checks every trade id; `Client::order_book` keeps the book from a REST
+  snapshot and the diff-depth stream, refetches a snapshot that is older than
+  the stream, and resyncs after a gap or a reconnect. It moves to a new
+  connection when Binance announces a shutdown and before the 24-hour limit.
+  `Endpoint::Eea` is refused: Binance has no separate EU/EEA API.
+- Recorded Binance fixtures in `fixtures/binance/` and a `record` example to
+  refresh them.
+
+### Changed
+
+- `BookSync` keeps the buffered deltas when a snapshot is older than the
+  stream, and keeps a live delta that does not line up with the snapshot, so
+  that a newer snapshot can use them.
 - Workspace scaffold: `venuewire`, `venuewire-core`, `venuewire-binance`,
   `venuewire-bybit`, `venuewire-okx` and the unpublished conformance crate.

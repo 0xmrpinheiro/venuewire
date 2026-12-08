@@ -16,3 +16,17 @@ workspace = true
 
 [dependencies]
 venuewire-core.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "query"] }
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1.38", features = ["macros", "rt", "sync", "time"] }
+tracing = "0.1"
+
+[dev-dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+rust_decimal_macros = "1"
+tokio = { version = "1.38", features = ["macros", "net", "rt-multi-thread", "io-util"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
