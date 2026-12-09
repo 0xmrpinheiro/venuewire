@@ -547,7 +547,8 @@ pub fn document(matrix: &Matrix) -> String {
          - **Live book**: the site's BTC order book must update, never be crossed, and give\n  \
          no errors. A gap is allowed when a resync follows within 15 seconds.\n\
          - **Live trades**: trades of the site's busiest symbols must come, with no errors\n  \
-         and no gap.\n\n\
+         and no gap. A site with no trade in those 60 seconds gets up to 10 minutes for\n  \
+         its first, since some are quiet for minutes at a time.\n\n\
          The results are in each run's summary. A failed night opens an issue labelled\n\
          `live-check`. A site that refuses the runner, such as by country, shows as\n\
          `blocked` and does not fail the run.\n\n\
