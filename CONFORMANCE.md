@@ -40,7 +40,8 @@ checks against each site's public endpoints, for 60 seconds each:
 - **Live book**: the site's BTC order book must update, never be crossed, and give
   no errors. A gap is allowed when a resync follows within 15 seconds.
 - **Live trades**: trades of the site's busiest symbols must come, with no errors
-  and no gap.
+  and no gap. A site with no trade in those 60 seconds gets up to 10 minutes for
+  its first, since some are quiet for minutes at a time.
 
 The results are in each run's summary. A failed night opens an issue labelled
 `live-check`. A site that refuses the runner, such as by country, shows as

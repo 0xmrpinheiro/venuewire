@@ -7,9 +7,10 @@
 //!
 //! `replay` prints the matrix of replay checks, and with `--write` writes the
 //! whole conformance document. `live` runs the live checks for the given
-//! seconds each, all at once, prints the matrix, and with `--summary` appends
-//! it to that file (such as `$GITHUB_STEP_SUMMARY`). Both exit with 1 if a
-//! check failed.
+//! seconds each, all at once, except that a trade check with no trade by then
+//! waits for the first, up to 10 minutes from the start. It prints the matrix,
+//! and with `--summary` appends it to that file (such as
+//! `$GITHUB_STEP_SUMMARY`). Both exit with 1 if a check failed.
 
 use std::collections::HashMap;
 use std::io::Write;
